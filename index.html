@@ -1,0 +1,130 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Education 2075 — Values Survey</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body{font-family:Arial;margin:18px}
+    .row{display:flex;gap:18px}
+    .panel{flex:1;border:1px solid #ddd;padding:12px;border-radius:8px}
+    .sliders{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    label{font-size:0.95em}
+    input[type=range]{width:100%}
+    .submit{margin-top:12px;padding:10px 14px;font-size:1em}
+    .note{font-size:0.85em;color:#666;margin-top:10px}
+  </style>
+</head>
+<body>
+  <h2>Education 2075 — Values survey (1–2 minutes)</h2>
+  <p>Values: <strong>A = Knowledge</strong>, <strong>B = Creativity & Critical Thinking</strong>, <strong>C = Employability / Economic Utility</strong></p>
+
+  <div>
+    <label>Your email (used to prevent duplicate submissions):</label><br/>
+    <input id="email" type="email" placeholder="you@example.com" style="width:320px" required />
+  </div>
+
+  <div class="row" style="margin-top:12px;">
+    <div class="panel">
+      <h3>Present (today)</h3>
+      <div id="plotPresent" style="height:360px"></div>
+      <div class="sliders">
+        <div><label>A (Knowledge): <span id="pA">34</span></label><input id="pAS" type="range" min="0" max="100" value="34" /></div>
+        <div><label>B (Creativity & Critical Thinking): <span id="pB">33</span></label><input id="pBS" type="range" min="0" max="100" value="33" /></div>
+        <div><label>C (Employability): <span id="pC">33</span></label><input id="pCS" type="range" min="0" max="100" value="33" /></div>
+      </div>
+      <div class="note">Sliders auto-normalize to sum = 100. Place one dot on this triangle to show how you think society values these today.</div>
+    </div>
+
+    <div class="panel">
+      <h3>Year 2075</h3>
+      <div id="plotFuture" style="height:360px"></div>
+      <div class="sliders">
+        <div><label>A (Knowledge): <span id="fA">34</span></label><input id="fAS" type="range" min="0" max="100" value="34" /></div>
+        <div><label>B (Creativity & Critical Thinking): <span id="fB">33</span></label><input id="fBS" type="range" min="0" max="100" value="33" /></div>
+        <div><label>C (Employability): <span id="fC">33</span></label><input id="fCS" type="range" min="0" max="100" value="33" /></div>
+      </div>
+      <div class="note">Place one dot on this triangle for how you think society will value these in 2075.</div>
+    </div>
+  </div>
+
+  <button id="submitBtn" class="submit">Submit my responses</button>
+  <div id="status" style="margin-top:12px;"></div>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDYhn2wR5H39vCSNAnVza1JFmF1astvY0NRVxgGAmral3vnMlgyNAHC56b5kmKu6Ddiw/exec"; // <<< REPLACE with Apps Script web app URL after you deploy it
+
+function normalizeAndDisplay(aEl,bEl,cEl,aSpan,bSpan,cSpan){
+  let a=+aEl.value, b=+bEl.value, c=+cEl.value;
+  const sum = a+b+c;
+  if(sum===0){ a=34; b=33; c=33; }
+  else { a=Math.round(a*100/sum); b=Math.round(b*100/sum); c=100-a-b; }
+  aEl.value=a; bEl.value=b; cEl.value=c;
+  aSpan.textContent=a; bSpan.textContent=b; cSpan.textContent=c;
+  return [a,b,c];
+}
+
+const pAS=document.getElementById('pAS'), pBS=document.getElementById('pBS'), pCS=document.getElementById('pCS');
+const fAS=document.getElementById('fAS'), fBS=document.getElementById('fBS'), fCS=document.getElementById('fCS');
+const pA=document.getElementById('pA'), pB=document.getElementById('pB'), pC=document.getElementById('pC');
+const fA=document.getElementById('fA'), fB=document.getElementById('fB'), fC=document.getElementById('fC');
+
+function updateAll(){
+  const present = normalizeAndDisplay(pAS,pBS,pCS,pA,pB,pC);
+  const future = normalizeAndDisplay(fAS,fBS,fCS,fA,fB,fC);
+  updatePlot('plotPresent', present, 'Present');
+  updatePlot('plotFuture', future, '2075');
+}
+[pAS,pBS,pCS,fAS,fBS,fCS].forEach(el=>el.addEventListener('input', updateAll));
+
+function updatePlot(divId, abc, title){
+  const data=[{
+    type:'scatterternary', mode:'markers',
+    a:[abc[0]], b:[abc[1]], c:[abc[2]],
+    marker:{size:12}, showlegend:false
+  }];
+  const layout={
+    ternary:{sum:100, aaxis:{title:'A: Knowledge'}, baxis:{title:'B: Creativity & Critical Thinking'}, caxis:{title:'C: Employability'}},
+    title:title, margin:{l:30,r:30,t:40,b:30}
+  };
+  Plotly.react(divId, data, layout, {responsive:true});
+}
+
+// initial
+updateAll();
+
+document.getElementById('submitBtn').addEventListener('click', async ()=>{
+  const status=document.getElementById('status');
+  const email=document.getElementById('email').value.trim();
+  if(!email){ status.textContent="Please enter your email."; status.style.color='red'; return; }
+  const key='ternary_submitted_'+email.toLowerCase();
+  if(localStorage.getItem(key)){ status.textContent="It seems you already submitted."; status.style.color='red'; return; }
+
+  const payload = {
+    email: email,
+    timestamp: (new Date()).toISOString(),
+    present_a: +pAS.value, present_b: +pBS.value, present_c: +pCS.value,
+    future_a: +fAS.value, future_b: +fBS.value, future_c: +fCS.value
+  };
+
+  status.textContent = "Submitting..."; status.style.color='black';
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const text = await resp.text();
+    if(resp.ok){
+      localStorage.setItem(key,'1');
+      status.textContent="Thanks — your response was recorded.";
+      status.style.color='green';
+    } else {
+      status.textContent="Server response: " + text;
+      status.style.color='red';
+    }
+  } catch (err){
+    console.error(err);
+    status.textContent="Network error: could not reach server. Check Apps Script URL.";
+    status.style.color='red';
+  }
+});
+</script>
+</body>
+</html>
