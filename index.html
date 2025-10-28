@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Education 2075 — Values Survey</title>
-  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script> <!-- latest 2.x version -->
   <style>
     body{font-family:Arial;margin:18px}
     .row{display:flex;gap:18px}
@@ -52,7 +52,7 @@
   <div id="status" style="margin-top:12px;"></div>
 
 <script>
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDYhn2wR5H39vCSNAnVza1JFmF1astvY0NRVxgGAmral3vnMlgyNAHC56b5kmKu6Ddiw/exec"; // <<< REPLACE with Apps Script web app URL after you deploy it
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz9lPg6RMjpwxhDd0R87PUNFxkSBxBLOI-fTsCIBrufG-Ro-zRRdTvEx3CVbkZTI5w6zg/exec";
 
 function normalizeAndDisplay(aEl,bEl,cEl,aSpan,bSpan,cSpan){
   let a=+aEl.value, b=+bEl.value, c=+cEl.value;
