@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Education 2075 — Values Survey</title>
-  <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script> <!-- latest 2.x version -->
+  <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
   <style>
     body{font-family:Arial;margin:18px}
     .row{display:flex;gap:18px}
@@ -52,7 +52,7 @@
   <div id="status" style="margin-top:12px;"></div>
 
 <script>
-const APPS_SCRIPT_URL = "https://formspree.io/f/mqaggjng";
+const FORMSPREE_URL = "https://formspree.io/f/mqaggjng"; // ✅ fixed variable name
 
 function normalizeAndDisplay(aEl,bEl,cEl,aSpan,bSpan,cSpan){
   let a=+aEl.value, b=+bEl.value, c=+cEl.value;
@@ -90,7 +90,7 @@ function updatePlot(divId, abc, title){
   Plotly.react(divId, data, layout, {responsive:true});
 }
 
-// initial
+// initial plot
 updateAll();
 
 document.getElementById('submitBtn').addEventListener('click', async () => {
