@@ -52,7 +52,7 @@
   <div id="status" style="margin-top:12px;"></div>
 
 <script>
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz9lPg6RMjpwxhDd0R87PUNFxkSBxBLOI-fTsCIBrufG-Ro-zRRdTvEx3CVbkZTI5w6zg/exec";
+const APPS_SCRIPT_URL = "https://formspree.io/f/mqaggjng";
 
 function normalizeAndDisplay(aEl,bEl,cEl,aSpan,bSpan,cSpan){
   let a=+aEl.value, b=+bEl.value, c=+cEl.value;
@@ -93,12 +93,22 @@ function updatePlot(divId, abc, title){
 // initial
 updateAll();
 
-document.getElementById('submitBtn').addEventListener('click', async ()=>{
-  const status=document.getElementById('status');
-  const email=document.getElementById('email').value.trim();
-  if(!email){ status.textContent="Please enter your email."; status.style.color='red'; return; }
-  const key='ternary_submitted_'+email.toLowerCase();
-  if(localStorage.getItem(key)){ status.textContent="It seems you already submitted."; status.style.color='red'; return; }
+document.getElementById('submitBtn').addEventListener('click', async () => {
+  const status = document.getElementById('status');
+  const email = document.getElementById('email').value.trim();
+
+  if (!email) {
+    status.textContent = "Please enter your email.";
+    status.style.color = 'red';
+    return;
+  }
+
+  const key = 'ternary_submitted_' + email.toLowerCase();
+  if (localStorage.getItem(key)) {
+    status.textContent = "It seems you already submitted.";
+    status.style.color = 'red';
+    return;
+  }
 
   const payload = {
     email: email,
@@ -107,22 +117,28 @@ document.getElementById('submitBtn').addEventListener('click', async ()=>{
     future_a: +fAS.value, future_b: +fBS.value, future_c: +fCS.value
   };
 
-  status.textContent = "Submitting..."; status.style.color='black';
+  status.textContent = "Submitting...";
+  status.style.color = 'black';
+
   try {
-    const resp = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
-    const text = await resp.text();
-    if(resp.ok){
-      localStorage.setItem(key,'1');
-      status.textContent="Thanks — your response was recorded.";
-      status.style.color='green';
+    const resp = await fetch(FORMSPREE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (resp.ok) {
+      localStorage.setItem(key, '1');
+      status.textContent = "Thanks — your response was recorded!";
+      status.style.color = 'green';
     } else {
-      status.textContent="Server response: " + text;
-      status.style.color='red';
+      status.textContent = "Submission failed — please try again.";
+      status.style.color = 'red';
     }
-  } catch (err){
+  } catch (err) {
     console.error(err);
-    status.textContent="Network error: could not reach server. Check Apps Script URL.";
-    status.style.color='red';
+    status.textContent = "Network error — please try again later.";
+    status.style.color = 'red';
   }
 });
 </script>
